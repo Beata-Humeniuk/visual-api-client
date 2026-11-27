@@ -1,0 +1,138 @@
+{
+  "name": "visual-api-client",
+  "displayName": "Visual API Client",
+  "description": "Call REST and SOAP APIs through forms generated from OpenAPI and WSDL — no hand-written JSON or XML.",
+  "version": "0.1.0",
+  "publisher": "beatahumeniuk",
+  "license": "MIT",
+  "author": {
+    "name": "Beata Humeniuk"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Beata-Humeniuk/visual-api-client.git"
+  },
+  "homepage": "https://github.com/Beata-Humeniuk/visual-api-client#readme",
+  "bugs": {
+    "url": "https://github.com/Beata-Humeniuk/visual-api-client/issues"
+  },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "Sending requests and loading specifications from the network works in every workspace; nothing in the workspace is executed."
+    }
+  },
+  "icon": "media/icon.png",
+  "categories": [
+    "Testing",
+    "Other"
+  ],
+  "keywords": [
+    "openapi",
+    "swagger",
+    "wsdl",
+    "soap",
+    "rest",
+    "http",
+    "api client",
+    "form",
+    "saml",
+    "postman"
+  ],
+  "activationEvents": [],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "visualApiClient.open",
+        "title": "Open",
+        "category": "Visual API Client"
+      },
+      {
+        "command": "visualApiClient.openFile",
+        "title": "Open Specification File…",
+        "category": "Visual API Client"
+      },
+      {
+        "command": "visualApiClient.openActiveEditor",
+        "title": "Open Specification from Active Editor",
+        "category": "Visual API Client"
+      },
+      {
+        "command": "visualApiClient.openResource",
+        "title": "Open in Visual API Client",
+        "category": "Visual API Client"
+      }
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "visualApiClient.openResource",
+          "when": "resourceExtname =~ /^\\.(json|ya?ml|wsdl|xml)$/",
+          "group": "navigation@90"
+        }
+      ],
+      "editor/title/context": [
+        {
+          "command": "visualApiClient.openResource",
+          "when": "resourceExtname =~ /^\\.(json|ya?ml|wsdl|xml)$/",
+          "group": "navigation@90"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "visualApiClient.openResource",
+          "when": "false"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Visual API Client",
+      "properties": {
+        "visualApiClient.timeoutSeconds": {
+          "type": "number",
+          "default": 30,
+          "minimum": 1,
+          "description": "How long to wait for a response before giving up."
+        },
+        "visualApiClient.followRedirects": {
+          "type": "boolean",
+          "default": true,
+          "description": "Follow HTTP redirects (up to 5)."
+        },
+        "visualApiClient.allowInsecureTls": {
+          "type": "boolean",
+          "default": false,
+          "description": "Accept TLS certificates that are self-signed or do not match the host. Use only for test servers you trust."
+        },
+        "visualApiClient.recentSpecifications": {
+          "type": "number",
+          "default": 10,
+          "minimum": 0,
+          "description": "How many recently opened specification URLs to remember. Set to 0 to remember none."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p ./ --noEmit && npm run bundle",
+    "bundle": "esbuild src/extension.ts --bundle --platform=node --target=node18 --format=cjs --external:vscode --outfile=out/extension.js --sourcemap",
+    "watch": "npm run bundle -- --watch",
+    "vscode:prepublish": "tsc -p ./ --noEmit && esbuild src/extension.ts --bundle --platform=node --target=node18 --format=cjs --external:vscode --outfile=out/extension.js --minify",
+    "test": "tsc -p tsconfig.test.json && node --test out-test/test/*.test.js",
+    "package": "vsce package"
+  },
+  "dependencies": {
+    "yaml": "^2.8.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/vscode": "~1.90.0",
+    "@vscode/vsce": "3.9.2",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.3.0"
+  }
+}

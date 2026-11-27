@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<wsdl:definitions name="InvoiceService"
+    xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/"
+    xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/"
+    xmlns:soap12="http://schemas.xmlsoap.org/wsdl/soap12/"
+    xmlns:xs="http://www.w3.org/2001/XMLSchema"
+    xmlns:tns="urn:example:invoices"
+    xmlns:c="urn:example:common"
+    targetNamespace="urn:example:invoices">
+  <wsdl:documentation>Synthetic invoice service used by the tests.</wsdl:documentation>
+  <wsdl:types>
+    <xs:schema targetNamespace="urn:example:invoices" elementFormDefault="qualified">
+      <xs:import namespace="urn:example:common" schemaLocation="common.xsd"/>
+      <xs:complexType name="Line">
+        <xs:sequence>
+          <xs:element name="description" type="xs:string">
+            <xs:annotation><xs:documentation>What was sold</xs:documentation></xs:annotation>
+          </xs:element>
+          <xs:element name="amount" type="c:Money"/>
+        </xs:sequence>
+      </xs:complexType>
+      <xs:element name="GetInvoice">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="invoiceId" type="xs:int">
+              <xs:annotation><xs:documentation>Invoice number</xs:documentation></xs:annotation>
+            </xs:element>
+            <xs:element name="includeLines" type="xs:boolean" minOccurs="0"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="GetInvoiceResponse">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="invoiceId" type="xs:int">
+              <xs:annotation><xs:documentation>Invoice number</xs:documentation></xs:annotation>
+            </xs:element>
+            <xs:element name="currency" type="c:Currency"/>
+            <xs:element name="line" type="tns:Line" minOccurs="0" maxOccurs="unbounded"/>
+          </xs:sequence>
+          <xs:attribute name="version" type="xs:string"/>
+        </xs:complexType>
+      </xs:element>
+    </xs:schema>
+  </wsdl:types>
+  <wsdl:message name="GetInvoiceRequest"><wsdl:part name="parameters" element="tns:GetInvoice"/></wsdl:message>
+  <wsdl:message name="GetInvoiceResponse"><wsdl:part name="parameters" element="tns:GetInvoiceResponse"/></wsdl:message>
+  <wsdl:portType name="InvoicePort">
+    <wsdl:operation name="GetInvoice">
+      <wsdl:documentation>Reads one invoice.</wsdl:documentation>
+      <wsdl:input message="tns:GetInvoiceRequest"/>
+      <wsdl:output message="tns:GetInvoiceResponse"/>
+    </wsdl:operation>
+  </wsdl:portType>
+  <wsdl:binding name="InvoiceSoap" type="tns:InvoicePort">
+    <soap:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
+    <wsdl:operation name="GetInvoice">
+      <soap:operation soapAction="urn:example:invoices/GetInvoice"/>
+      <wsdl:input><soap:body use="literal"/></wsdl:input>
+      <wsdl:output><soap:body use="literal"/></wsdl:output>
+    </wsdl:operation>
+  </wsdl:binding>
+  <wsdl:binding name="InvoiceSoap12" type="tns:InvoicePort">
+    <soap12:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
+    <wsdl:operation name="GetInvoice">
+      <soap12:operation soapAction="urn:example:invoices/GetInvoice"/>
+      <wsdl:input><soap12:body use="literal"/></wsdl:input>
+      <wsdl:output><soap12:body use="literal"/></wsdl:output>
+    </wsdl:operation>
+  </wsdl:binding>
+  <wsdl:service name="InvoiceService">
+    <wsdl:port name="InvoiceSoap" binding="tns:InvoiceSoap">
+      <soap:address location="https://soap.example.test/invoices"/>
+    </wsdl:port>
+    <wsdl:port name="InvoiceSoap12" binding="tns:InvoiceSoap12">
+      <soap12:address location="https://soap.example.test/invoices12"/>
+    </wsdl:port>
+  </wsdl:service>
+</wsdl:definitions>

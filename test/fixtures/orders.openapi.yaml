@@ -1,0 +1,167 @@
+openapi: 3.0.3
+info:
+  title: Orders API
+  version: 1.2.0
+  description: Synthetic API used by the tests.
+servers:
+  - url: https://api.example.test/{stage}
+    variables:
+      stage:
+        default: v1
+paths:
+  /orders/{orderId}:
+    parameters:
+      - name: orderId
+        in: path
+        required: true
+        description: Order identifier
+        schema:
+          type: string
+    get:
+      operationId: getOrder
+      tags: [Orders]
+      summary: Read one order
+      parameters:
+        - name: expand
+          in: query
+          description: Related objects to include
+          schema:
+            type: array
+            items:
+              type: string
+              enum: [customer, lines]
+        - name: X-Trace
+          in: header
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The order
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '404':
+          description: No such order
+  /orders:
+    post:
+      operationId: createOrder
+      tags: [Orders]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Order'
+          application/xml:
+            schema:
+              $ref: '#/components/schemas/Order'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    key:
+      type: apiKey
+      in: header
+      name: X-Api-Key
+  schemas:
+    Status:
+      type: string
+      description: Order status
+      enum: [NEW, PAID, SHIPPED]
+      x-enum-descriptions:
+        - Created, waiting for payment
+        - Paid in full
+        - Handed to the carrier
+    Priority:
+      description: How fast to handle the order
+      oneOf:
+        - const: 1
+          description: Low
+        - const: 2
+          description: High
+    Address:
+      type: object
+      required: [city]
+      properties:
+        street:
+          type: string
+          description: Street and number
+        city:
+          type: string
+          description: City
+    Category:
+      type: object
+      properties:
+        name:
+          type: string
+        children:
+          type: array
+          items:
+            $ref: '#/components/schemas/Category'
+    Base:
+      type: object
+      properties:
+        id:
+          type: string
+          readOnly: true
+          description: Identifier assigned by the server
+    Order:
+      xml:
+        name: order
+      allOf:
+        - $ref: '#/components/schemas/Base'
+        - type: object
+          required: [status, lines]
+          properties:
+            status:
+              $ref: '#/components/schemas/Status'
+            priority:
+              $ref: '#/components/schemas/Priority'
+            note:
+              type: string
+              nullable: true
+            shipping:
+              $ref: '#/components/schemas/Address'
+            lines:
+              type: array
+              items:
+                type: object
+                properties:
+                  sku:
+                    type: string
+                    description: Product code
+                  quantity:
+                    type: integer
+                    minimum: 1
+            tags:
+              type: object
+              additionalProperties:
+                type: string
+            category:
+              $ref: '#/components/schemas/Category'
+            payment:
+              oneOf:
+                - $ref: '#/components/schemas/Card'
+                - $ref: '#/components/schemas/Transfer'
+    Card:
+      type: object
+      properties:
+        number:
+          type: string
+    Transfer:
+      type: object
+      properties:
+        iban:
+          type: string

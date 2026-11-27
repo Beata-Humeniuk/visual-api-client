@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="{{csp}}">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Visual API Client</title>
+  <style nonce="{{nonce}}">{{styles}}</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="specbar">
+      <input id="spec-url" list="recent-specs" type="text" spellcheck="false" autocomplete="off"
+        placeholder="OpenAPI (JSON / YAML) or WSDL URL, e.g. https://api.example.com/openapi.json or …?wsdl"
+        aria-label="Specification URL">
+      <datalist id="recent-specs"></datalist>
+      <button id="spec-load">Load</button>
+      <button id="spec-file" class="secondary" title="Open an OpenAPI or WSDL file from disk">Open file…</button>
+      <button id="spec-paste" class="secondary" title="Paste the specification text">Paste…</button>
+    </div>
+    <div id="spec-paste-box" class="paste-box hidden">
+      <textarea id="spec-text" spellcheck="false" placeholder="Paste an OpenAPI document (JSON or YAML) or a WSDL"></textarea>
+      <div class="row-end">
+        <button id="spec-paste-cancel" class="secondary">Cancel</button>
+        <button id="spec-paste-load">Load pasted text</button>
+      </div>
+    </div>
+    <div id="spec-status" class="spec-status hidden" role="status"></div>
+  </header>
+
+  <div id="empty" class="empty">
+    <h2>Visual API Client</h2>
+    <p>Load an OpenAPI / Swagger or WSDL specification to get a form for every operation.
+      Fill in the fields, press <strong>Send</strong>, and read the response as labelled values —
+      no JSON or XML to write by hand.</p>
+  </div>
+
+  <div id="workspace" class="workspace hidden">
+    <nav class="ops" aria-label="Operations">
+      <input id="op-filter" type="search" placeholder="Filter operations" aria-label="Filter operations" spellcheck="false">
+      <div id="op-list" class="op-list"></div>
+    </nav>
+
+    <main class="main">
+      <div id="no-op" class="empty small">Choose an operation on the left.</div>
+      <div id="op-view" class="hidden">
+        <div class="op-head">
+          <div class="op-title">
+            <span id="op-method" class="method"></span>
+            <span id="op-path" class="op-path"></span>
+          </div>
+          <div id="op-summary" class="op-summary"></div>
+          <div id="op-desc" class="op-desc"></div>
+        </div>
+
+        <div class="sendbar">
+          <input id="base-url" list="server-list" type="text" spellcheck="false" autocomplete="off" aria-label="Base URL or endpoint" placeholder="Base URL">
+          <datalist id="server-list"></datalist>
+          <button id="send" class="send">Send</button>
+          <button id="cancel" class="secondary hidden">Cancel</button>
+        </div>
+        <div id="target-url" class="target-url" title="Full request URL"></div>
+
+        <div class="toolbar">
+          <label class="switch-row" title="Expand or collapse every section">
+            <span>Collapse all</span>
+            <span class="switch">
+              <input type="checkbox" id="expand-all" role="switch" aria-label="Expand all sections" checked>
+              <span class="track"></span>
+            </span>
+            <span>Expand all</span>
+          </label>
+          <span class="spacer"></span>
+          <button id="import" class="secondary mini-btn" title="Fill the form from JSON or XML">Import JSON / XML</button>
+          <button id="export" class="secondary mini-btn" title="Save the form values as JSON">Save form</button>
+          <button id="reset" class="secondary mini-btn" title="Clear every field of this operation">Clear form</button>
+        </div>
+
+        <div id="import-box" class="paste-box hidden">
+          <textarea id="import-text" spellcheck="false" placeholder="Paste JSON or XML (a request body, a whole SOAP envelope, or a saved form)"></textarea>
+          <div class="row-end">
+            <button id="import-file" class="secondary">From file…</button>
+            <span class="spacer"></span>
+            <button id="import-cancel" class="secondary">Cancel</button>
+            <button id="import-apply">Fill the form</button>
+          </div>
+          <div id="import-error" class="error-box hidden" role="alert"></div>
+        </div>
+
+        <div id="form" class="form">
+          <details class="section conn" id="conn" open>
+            <summary><span class="sec-title">Authorization &amp; headers</span><span id="auth-badge" class="badge"></span></summary>
+            <div class="sec-body">
+              <div class="field">
+                <label class="lbl" for="auth-type"><span class="lbl-main">Authorization</span></label>
+                <div class="ctl">
+                  <select id="auth-type">
+                    <option value="none">None</option>
+                    <option value="bearer">Bearer token</option>
+                    <option value="basic">Basic (user + password)</option>
+                    <option value="apiKey">API key</option>
+                    <option value="saml">SAML assertion</option>
+                    <option value="wsseUsername">WS-Security UsernameToken (SOAP)</option>
+                  </select>
+                  <span id="auth-hint" class="hint"></span>
+                </div>
+              </div>
+
+              <div class="auth-pane" data-auth="bearer">
+                <div class="field">
+                  <label class="lbl" for="bearer-token"><span class="lbl-main">Token</span><span class="lbl-name">Authorization: &lt;prefix&gt; &lt;token&gt;</span></label>
+                  <div class="ctl"><textarea id="bearer-token" class="secret short" spellcheck="false" autocomplete="off" placeholder="eyJhbGciOi…"></textarea></div>
+                </div>
+                <div class="field">
+                  <label class="lbl" for="bearer-prefix"><span class="lbl-main">Prefix</span></label>
+                  <div class="ctl"><input id="bearer-prefix" type="text" value="Bearer" spellcheck="false"></div>
+                </div>
+              </div>
+
+              <div class="auth-pane" data-auth="basic wsseUsername">
+                <div class="field">
+                  <label class="lbl" for="auth-user"><span class="lbl-main">User name</span></label>
+                  <div class="ctl"><input id="auth-user" type="text" spellcheck="false" autocomplete="off"></div>
+                </div>
+                <div class="field">
+                  <label class="lbl" for="auth-pass"><span class="lbl-main">Password</span></label>
+                  <div class="ctl"><input id="auth-pass" type="password" autocomplete="off"></div>
+                </div>
+              </div>
+
+              <div class="auth-pane" data-auth="apiKey">
+                <div class="field">
+                  <label class="lbl" for="apikey-name"><span class="lbl-main">Key name</span></label>
+                  <div class="ctl inline">
+                    <input id="apikey-name" type="text" spellcheck="false" placeholder="X-Api-Key">
+                    <select id="apikey-in" aria-label="Send the key in">
+                      <option value="header">in a header</option>
+                      <option value="query">in the query string</option>
+                      <option value="cookie">in a cookie</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="field">
+                  <label class="lbl" for="apikey-value"><span class="lbl-main">Key value</span></label>
+                  <div class="ctl"><input id="apikey-value" type="password" autocomplete="off"></div>
+                </div>
+              </div>
+
+              <div class="auth-pane" data-auth="saml">
+                <div class="field">
+                  <label class="lbl" for="saml-assertion"><span class="lbl-main">SAML assertion</span><span class="lbl-name">&lt;saml:Assertion&gt; XML</span></label>
+                  <div class="ctl">
+                    <textarea id="saml-assertion" class="secret" spellcheck="false" autocomplete="off" placeholder="&lt;saml2:Assertion xmlns:saml2=&quot;urn:oasis:names:tc:SAML:2.0:assertion&quot; …&gt;…&lt;/saml2:Assertion&gt;"></textarea>
+                    <div class="row-start"><button id="saml-file" class="secondary mini-btn">Load from file…</button></div>
+                  </div>
+                </div>
+                <div class="field">
+                  <label class="lbl" for="saml-placement"><span class="lbl-main">Send the assertion</span></label>
+                  <div class="ctl">
+                    <select id="saml-placement">
+                      <option value="wsse">in a WS-Security SOAP header</option>
+                      <option value="authorization">in the Authorization header</option>
+                      <option value="header">in a custom header</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="field saml-opt" data-saml="authorization">
+                  <label class="lbl" for="saml-scheme"><span class="lbl-main">Scheme</span><span class="lbl-name">Authorization: &lt;scheme&gt; &lt;encoded assertion&gt;</span></label>
+                  <div class="ctl"><input id="saml-scheme" type="text" value="SAML" spellcheck="false"></div>
+                </div>
+                <div class="field saml-opt" data-saml="header">
+                  <label class="lbl" for="saml-header"><span class="lbl-main">Header name</span></label>
+                  <div class="ctl"><input id="saml-header" type="text" value="X-SAML-Assertion" spellcheck="false"></div>
+                </div>
+                <div class="field saml-opt" data-saml="authorization header">
+                  <label class="lbl" for="saml-encoding"><span class="lbl-main">Encoding</span></label>
+                  <div class="ctl">
+                    <select id="saml-encoding">
+                      <option value="base64">Base64</option>
+                      <option value="base64url">Base64URL</option>
+                      <option value="raw">None (XML on one line)</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="field saml-opt" data-saml="wsse">
+                  <span class="lbl"></span>
+                  <div class="ctl"><label class="check"><input id="saml-must" type="checkbox" checked> mustUnderstand="1" on the Security header</label></div>
+                </div>
+              </div>
+
+              <div class="subhead">
+                <span>Extra headers</span>
+                <button id="add-header" class="icon-btn add" title="Add a header" aria-label="Add a header">+</button>
+              </div>
+              <div id="headers" class="kv-list"></div>
+              <p class="note">Tokens, passwords and assertions stay in memory while the panel is open. They are not saved anywhere.</p>
+            </div>
+          </details>
+
+          <div id="op-form"></div>
+
+          <details class="section preview" id="preview-sec">
+            <summary><span class="sec-title">Request preview</span></summary>
+            <div class="sec-body">
+              <div class="row-end">
+                <button id="copy-curl" class="secondary mini-btn">Copy as cURL</button>
+                <button id="copy-body" class="secondary mini-btn">Copy body</button>
+              </div>
+              <pre id="preview" class="code"></pre>
+            </div>
+          </details>
+        </div>
+
+        <div id="validation" class="warn-box hidden" role="status"></div>
+
+        <section id="response" class="response hidden" aria-live="polite">
+          <div class="resp-head">
+            <h3>Response</h3>
+            <span id="resp-status" class="status"></span>
+            <span id="resp-meta" class="resp-meta"></span>
+            <span class="spacer"></span>
+            <div class="tabs" role="tablist">
+              <button class="tab active" data-tab="readable" role="tab">Readable</button>
+              <button class="tab" data-tab="raw" role="tab">Raw</button>
+              <button class="tab" data-tab="headers" role="tab">Headers</button>
+              <button class="tab" data-tab="sent" role="tab">Sent request</button>
+            </div>
+          </div>
+          <div id="resp-desc" class="resp-desc"></div>
+          <div class="tab-pane" data-pane="readable"><div id="resp-readable" class="readable"></div></div>
+          <div class="tab-pane hidden" data-pane="raw">
+            <div class="row-end">
+              <button id="raw-copy" class="secondary mini-btn">Copy</button>
+              <button id="raw-open" class="secondary mini-btn">Open in editor</button>
+            </div>
+            <pre id="resp-raw" class="code"></pre>
+          </div>
+          <div class="tab-pane hidden" data-pane="headers"><div id="resp-headers" class="kv-table"></div></div>
+          <div class="tab-pane hidden" data-pane="sent"><pre id="resp-sent" class="code"></pre></div>
+        </section>
+        <div id="resp-error" class="error-box hidden" role="alert"></div>
+      </div>
+    </main>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status"></div>
+
+  <script nonce="{{nonce}}">{{script}}</script>
+</body>
+</html>
