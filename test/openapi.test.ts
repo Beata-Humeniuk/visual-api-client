@@ -46,7 +46,7 @@ test('maps, choices and recursive schemas', async () => {
   assert.deepEqual(by('payment').variants!.map(v => v.ref), ['Card', 'Transfer']);
   const category = m.defs.Category;
   assert.equal(category.properties![1].items!.ref, 'Category');
-  assert.ok(JSON.stringify(m)); // finite despite recursion
+  assert.ok(JSON.stringify(m));
 });
 
 test('Swagger 2: host and basePath, body and formData parameters', async () => {

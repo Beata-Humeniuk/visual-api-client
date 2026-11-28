@@ -5,12 +5,6 @@ import { elementsToObject, xmlToValue } from './xmlvalue';
 
 const REQUEST_KEYS = new Set(['path', 'query', 'header', 'headers', 'cookie', 'body', 'soapHeaders']);
 
-/**
- * Turns pasted JSON or XML into form values for an operation. Accepted shapes:
- *  - the request body itself (JSON object, XML element or a whole SOAP envelope);
- *  - for operations without a body, an object whose keys are parameter names;
- *  - an exported form: `{ "path": {…}, "query": {…}, "header": {…}, "body": … }`.
- */
 export function importValues(text: string, operation: Operation, defs: Record<string, FieldSchema>): FormValues {
   const trimmed = text.replace(/^﻿/, '').trim();
   if (!trimmed) {
@@ -48,7 +42,6 @@ function importJson(data: unknown, operation: Operation, defs: Record<string, Fi
     const input = resolveSchema(operation.soap.input ?? { type: 'object' }, defs);
     const props = input.properties ?? [];
     const record = data && typeof data === 'object' && !Array.isArray(data) ? (data as Record<string, unknown>) : undefined;
-    // Either the JSON already names the body elements, or it is the content of the only one.
     if (record && props.some(p => p.name && p.name in record)) {
       return { body: record };
     }
@@ -100,7 +93,6 @@ function importXml(root: XmlElement, operation: Operation, defs: Record<string, 
     if (props.length === 1) {
       return { body: { [props[0].name ?? '']: xmlToValue(root, props[0], defs) } };
     }
-    // A fragment holding several body elements under some wrapper.
     return { body: elementsToObject(root, input, defs) };
   }
 

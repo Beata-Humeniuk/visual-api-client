@@ -14,29 +14,50 @@ details.
 
 When reporting:
 
-- Do **not** include real tokens, passwords, SAML assertions, production URLs or
+- Do not include real tokens, passwords, SAML assertions, production URLs or
   production data in issues or reports.
 - Reproduce the problem with a synthetic specification and a local test server.
 
 ## Scope notes
 
-Visual API Client sends HTTP requests to the URLs you enter or that the loaded
-specification names, and downloads specifications (and the documents they
-reference) from the locations you give it. That is its purpose, so requests to
-those addresses are not vulnerabilities in themselves.
+Visual API Client is designed to send HTTP(S) requests to API endpoints and
+retrieve specifications and their referenced documents. Requests to these
+locations are expected behavior, but unintended access or credential disclosure
+may constitute a vulnerability.
 
-- Requests are made by the extension host, never by the webview; the webview's
-  Content Security Policy forbids all network access.
-- Tokens, passwords and SAML assertions are kept in memory while the panel is
-  open. They are not written to disk, settings or extension storage. The only
-  thing stored is the list of recently opened specification locations, which
-  can be turned off with `visualApiClient.recentSpecifications: 0`.
-- `Authorization` and `Cookie` headers are dropped when a redirect leads to a
-  different origin.
-- XML documents with a DTD are refused, so no external entity is ever resolved.
-- TLS certificates are verified unless you turn on
-  `visualApiClient.allowInsecureTls`.
+### Security controls
 
-Reports that credentials leave the machine for a host the user did not
-address, that secrets are persisted, or that loaded documents can run code in
-the webview or the extension host, are in scope and welcome.
+- Network requests are made by the extension host rather than the webview.
+  The webview uses a Content Security Policy intended to prevent direct network
+  access.
+- Credentials entered in dedicated authentication controls are intended to remain
+  in memory while the panel is open, rather than being persisted by the extension.
+- Recent specification locations are remembered by default. Disable this feature
+  with `visualApiClient.recentSpecifications: 0`.
+- `Authorization` and `Cookie` headers are dropped on cross-origin redirects.
+- XML documents containing a DTD are rejected to prevent external entity
+  resolution through DTDs.
+- TLS certificate verification is enabled by default. Disabling it with
+  `visualApiClient.allowInsecureTls` is intended only for trusted test servers.
+
+### Safe usage
+
+- Load specifications and external references only from trusted sources.
+- Review the target endpoint before sending credentials or sensitive data.
+- Do not embed secrets in specification URLs, which may appear in recent history.
+- Treat saved forms, copied cURL commands, request previews, response bodies and
+  headers as potentially sensitive. User-initiated exports may persist data.
+- Avoid disabling TLS verification in production. Disable redirects when they
+  are not required for your tests.
+
+### In-scope vulnerabilities
+
+Reports are welcome for issues such as:
+
+- Credentials being forwarded to unintended origins, including through
+  redirects or external specification references.
+- Unintended persistence or disclosure of secrets.
+- Unintended network or local file access triggered by a loaded specification.
+- XML external entity resolution or unsafe XML processing.
+- Execution of untrusted content or code in the webview or extension host.
+- Bypasses of TLS verification when it is enabled.

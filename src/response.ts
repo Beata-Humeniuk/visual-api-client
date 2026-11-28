@@ -11,19 +11,14 @@ export interface SoapFault {
 
 export interface ReadableResponse {
   format: 'json' | 'xml' | 'text' | 'binary' | 'empty';
-  /** Body as text, pretty-printed when it is JSON or XML. */
   pretty: string;
-  /** Structured value for the readable view, when the body could be parsed. */
   value?: unknown;
-  /** Schema the readable view labels the value with. */
   schema?: FieldSchema;
-  /** Description of the matched response code from the spec. */
   statusDescription?: string;
   fault?: SoapFault;
   parseError?: string;
 }
 
-/** Finds the documented response for a status code: exact match, then 2XX-style ranges, then default. */
 export function matchResponse(operation: Operation, status: number): ResponseInfo | undefined {
   const code = String(status);
   return (

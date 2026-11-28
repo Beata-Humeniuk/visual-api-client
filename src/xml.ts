@@ -1,9 +1,3 @@
-/**
- * A small, namespace-aware XML reader and writer. It covers what WSDL, XSD and
- * SOAP messages use — elements, attributes, text, CDATA, comments, processing
- * instructions and the predefined and numeric entities — and refuses DTDs, so
- * no external entity is ever resolved.
- */
 
 export interface XmlAttr {
   name: string;
@@ -20,9 +14,7 @@ export interface XmlElement {
   ns: string;
   attrs: XmlAttr[];
   children: XmlElement[];
-  /** Concatenated text directly inside this element. */
   text: string;
-  /** Namespace declarations in scope at this element, prefix → URI ('' is the default namespace). */
   nsScope: Record<string, string>;
   parent?: XmlElement;
 }
@@ -187,7 +179,6 @@ export function firstChild(el: XmlElement, local: string, ns?: string): XmlEleme
   return el.children.find(c => c.local === local && (ns === undefined || c.ns === ns));
 }
 
-/** Resolves a QName attribute value such as `tns:Order` against the element's namespace scope. */
 export function resolveQName(el: XmlElement, qname: string): { ns: string; local: string } {
   const [prefix, local] = splitName(qname.trim());
   return { ns: el.nsScope[prefix] ?? '', local };
@@ -197,20 +188,15 @@ export function escapeXml(value: string): string {
   return value.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[c]!);
 }
 
-// ---------------------------------------------------------------------------
-// Writer
-
 export interface XmlOutNode {
   local: string;
   ns?: string;
   attrs?: Array<{ local: string; ns?: string; value: string }>;
   children?: XmlOutNode[];
   text?: string;
-  /** Pre-serialised XML inserted verbatim (a SAML assertion, for example). */
   raw?: string;
 }
 
-/** Serialises a tree, assigning namespace prefixes as it goes. */
 export class XmlWriter {
   private readonly prefixes = new Map<string, string>();
   private counter = 0;
@@ -266,7 +252,6 @@ export class XmlWriter {
   }
 }
 
-/** Pretty-prints an XML string for display; returns the input unchanged if it is not well-formed. */
 export function prettyXml(source: string): string {
   let root: XmlElement;
   try {

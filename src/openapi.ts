@@ -17,14 +17,12 @@ type Json = Record<string, any>;
 
 const HTTP_METHODS = ['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace'];
 
-/** Parses JSON or YAML text into an object. */
 export function parseStructuredText(text: string): unknown {
   const trimmed = text.trim();
   if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
     try {
       return JSON.parse(trimmed);
     } catch {
-      // Fall through: YAML is a superset of JSON and reports better errors for near-JSON.
     }
   }
   return parseYaml(text, { maxAliasCount: 1000 });
@@ -52,7 +50,6 @@ function walkPointer(doc: unknown, pointer: string): unknown {
   return current;
 }
 
-/** Collects every document reachable through external `$ref`s, so conversion can run synchronously. */
 async function loadExternalDocuments(rootUrl: string, root: unknown, loader: DocumentLoader, warnings: string[]): Promise<Map<string, unknown>> {
   const docs = new Map<string, unknown>([[rootUrl, root]]);
   const queue: Array<[string, unknown]> = [[rootUrl, root]];
@@ -114,7 +111,6 @@ class Converter {
     return this.docs.get(this.rootUrl) as Json;
   }
 
-  /** Follows `$ref`s on non-schema objects (parameters, responses, request bodies). */
   deref(node: any, url: string, depth = 0): Located {
     if (node && typeof node === 'object' && typeof node.$ref === 'string' && depth < 32) {
       const { url: targetUrl, pointer } = this.splitRef(node.$ref, url);
@@ -152,7 +148,6 @@ class Converter {
       this.warnings.push('Unresolved reference ' + ref);
       this.defs[key] = { type: 'any', name: base };
     } else {
-      // Placeholder first, so a schema that refers to itself terminates.
       this.defs[key] = { type: 'object', name: base };
       this.defs[key] = this.schema(target, targetUrl);
     }
@@ -170,7 +165,6 @@ class Converter {
       const key = this.defKeyFor(node.$ref, url);
       const target = this.defs[key];
       const out: FieldSchema = { type: target.type, ref: key };
-      // OpenAPI 3.1 allows siblings next to $ref; description is the useful one.
       if (typeof node.description === 'string') out.description = node.description;
       return withName(out, name);
     }
@@ -252,7 +246,6 @@ class Converter {
         merged.title ??= converted.title;
         if (converted.xml) merged.xml = converted.xml;
       } else if (!sawObject && converted.type !== 'any') {
-        // allOf over a non-object schema: usually a $ref plus a description.
         Object.assign(merged, converted, { properties: undefined });
       }
     }
@@ -276,7 +269,6 @@ class Converter {
     const nonNull = list.filter(item => !(item && (item.type === 'null' || (Array.isArray(item.enum) && item.enum.length === 1 && item.enum[0] === null))));
     const nullable = nonNull.length !== list.length;
 
-    // The "enum with descriptions" idiom: oneOf: [{const: A, description: …}, …]
     const constants = nonNull.map(item => {
       const resolved = this.deref(item, url).node;
       if (resolved.const !== undefined) return resolved;
@@ -316,7 +308,6 @@ class Converter {
     };
     copyCommon(out, node);
     if (nullable) out.nullable = true;
-    // Properties listed beside oneOf apply to every variant.
     if (node.properties) {
       const shared = this.schema({ type: 'object', properties: node.properties, required: node.required }, url, undefined, depth + 1);
       out.variants = out.variants!.map(v => {
@@ -371,7 +362,6 @@ function copyCommon(out: FieldSchema, node: Json): void {
   }
 }
 
-/** Reads the vendor extensions that tools use to describe enum values. */
 function readEnumDescriptions(out: FieldSchema, node: Json): void {
   if (!out.enum?.length) return;
   const descriptions: Record<string, string> = { ...out.enumDescriptions };
@@ -395,7 +385,6 @@ function readEnumDescriptions(out: FieldSchema, node: Json): void {
   }, {}));
   fromList(node['x-enum-varnames'] ?? node['x-enumNames']);
   if (!Object.keys(descriptions).length && typeof node.description === 'string') {
-    // Descriptions often list values as "- VALUE: text" or "* `VALUE` - text".
     for (const line of node.description.split(/\r?\n/)) {
       const m = /^\s*[-*]\s*`?([^`:\s]+)`?\s*[:\-–—]\s*(.+)$/.exec(line);
       if (m && out.enum.map(String).includes(m[1])) descriptions[m[1]] = m[2].trim();
@@ -464,7 +453,6 @@ export async function openApiToModel(doc: Json, specUrl: string, loader: Documen
         host ??= spec.host;
       }
     } catch {
-      // Not a URL; keep whatever the document says.
     }
     servers = host ? [(scheme ?? 'https') + '://' + host + (doc.basePath ?? '').replace(/\/$/, '')] : [(doc.basePath ?? '').replace(/\/$/, '')];
   } else {
@@ -544,7 +532,6 @@ function convertOperation(
     }
     let schema: FieldSchema;
     if (c.swagger2) {
-      // In Swagger 2 the parameter itself carries the schema keywords.
       const { name: _n, in: _i, required: _r, description: _d, ...keywords } = param;
       schema = c.schema(keywords, paramUrl, param.name);
     } else if (param.schema) {

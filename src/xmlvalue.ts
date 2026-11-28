@@ -14,7 +14,6 @@ function primitiveText(value: unknown): string {
   return String(value);
 }
 
-/** Serialises a form value as XML elements, following the schema's element and attribute names. */
 export function valueToXml(value: unknown, field: FieldSchema, defs: Defs): XmlOutNode[] {
   if (value === undefined) return [];
   const resolved = resolveSchema(field, defs);
@@ -24,7 +23,6 @@ export function valueToXml(value: unknown, field: FieldSchema, defs: Defs): XmlO
     const items = Array.isArray(value) ? value : [value];
     const itemField: FieldSchema = { ...(resolved.items ?? { type: 'any' }) };
     if (!field.xml?.wrapped && !resolved.xml?.wrapped) {
-      // Unwrapped: each item is an element named after the array field.
       itemField.name = local;
       itemField.xml = { ...(itemField.xml ?? {}), name: local, ns };
       return items.flatMap(item => valueToXml(item, itemField, defs));
@@ -114,12 +112,6 @@ function isNil(el: XmlElement): boolean {
   return attr(el, 'nil', XSI_NS) === 'true';
 }
 
-/**
- * Reads XML elements back into a value shaped like the schema: repeated
- * elements become arrays when the schema says so, attributes and text content
- * land on their named properties, and numbers and booleans are converted.
- * Elements the schema does not know are kept under their own names.
- */
 export function xmlToValue(el: XmlElement, field: FieldSchema | undefined, defs: Defs): unknown {
   const resolved = field ? resolveSchema(field, defs) : undefined;
   if (isNil(el)) return null;
@@ -141,7 +133,6 @@ export function xmlToValue(el: XmlElement, field: FieldSchema | undefined, defs:
   return elementsToObject(el, resolved!, defs);
 }
 
-/** Reads an element's children and attributes into an object described by `schema`. */
 export function elementsToObject(el: XmlElement, schema: FieldSchema, defs: Defs): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   const props = schema.type === 'object' ? schema.properties ?? [] : [];
@@ -188,7 +179,6 @@ function addValue(out: Record<string, unknown>, key: string, value: unknown, for
   }
 }
 
-/** Schema-less conversion: text-only elements become strings, repeated names arrays, attributes `@name`. */
 export function genericXmlValue(el: XmlElement): unknown {
   if (isNil(el)) return null;
   const attrs = el.attrs.filter(a => a.ns !== XSI_NS);

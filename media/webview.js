@@ -1,5 +1,3 @@
-// Runs inside the webview. It never talks to the network: the extension host
-// loads specifications, builds and sends requests, and posts results back.
 'use strict';
 
 const vscode = acquireVsCodeApi();
@@ -54,7 +52,6 @@ const els = {
 let model = null;
 let currentOp = null;
 let currentForm = null;
-/** Form values per operation id, kept while switching between operations. */
 const savedForms = new Map();
 const baseUrlOverrides = new Map();
 const fileFields = new Map();
@@ -64,14 +61,10 @@ let lastPreview = null;
 let lastResponseRaw = '';
 let uidCounter = 0;
 
-// ---------------------------------------------------------------------------
-// Small helpers
-
 function uid(prefix) {
   return (prefix || 'f') + ++uidCounter;
 }
 
-/** Creates an element. `attrs` keys starting with "on" become listeners; children may be strings. */
 function h(tag, attrs, ...children) {
   const el = document.createElement(tag);
   for (const [key, value] of Object.entries(attrs || {})) {
@@ -128,9 +121,6 @@ function isEmptyValue(v) {
   return v === undefined;
 }
 
-// ---------------------------------------------------------------------------
-// Schemas
-
 function resolve(schema) {
   let current = schema || { type: 'any' };
   const seen = new Set();
@@ -172,11 +162,6 @@ function typeHint(s) {
   return parts.join(' · ');
 }
 
-// ---------------------------------------------------------------------------
-// Form controls. Every maker returns { el, get(), validate(active) }:
-//   get()            the value, or undefined when nothing was entered
-//   validate(active) marks empty required fields; returns how many are empty
-
 function makeField(schema, value, ctx, opts) {
   opts = opts || {};
   if (schema.ref && (ctx.ancestors.has(schema.ref) || ctx.depth > 14) && value === undefined) {
@@ -194,7 +179,6 @@ function makeField(schema, value, ctx, opts) {
   }
 }
 
-/** A recursive schema is only expanded on request, so self-referencing types stay finite. */
 function makeLazy(schema, ctx, opts) {
   const s = resolve(schema);
   const holder = h('div');
@@ -241,7 +225,6 @@ function makeObject(s, value, ctx, opts) {
   const { details, body } = opts.inline ? { details: null, body: opts.inline } : sectionShell(s, opts, badges);
   const children = props.map(p => ({ name: p.name, ctrl: makeField(p, record[p.name], ctx) }));
   children.forEach(c => body.append(c.ctrl.el));
-  // Keys the schema does not describe (from an import) are kept as they are.
   const known = new Set(props.map(p => p.name));
   const extras = Object.keys(record).filter(k => !known.has(k));
   const extraCtrls = extras.map(k => ({ name: k, ctrl: makeField({ type: guessType(record[k]), name: k }, record[k], ctx) }));
@@ -453,7 +436,6 @@ function makeChoice(s, value, ctx, opts) {
     const r = resolve(variant);
     holder.replaceChildren();
     if (r.type === 'object') {
-      // The chosen variant's fields sit directly under the selector.
       if (r.description) holder.append(h('div', { class: 'op-desc' }, r.description));
       ctrl = makeObject(r, v, ctx, { inline: holder, forceActive: s.required });
     } else {
@@ -609,9 +591,6 @@ function makePrimitive(s, value, opts) {
   };
 }
 
-// ---------------------------------------------------------------------------
-// Operation form
-
 const LOCATION_TITLES = {
   path: 'Path parameters',
   query: 'Query parameters',
@@ -667,7 +646,6 @@ function buildOperationForm(op, saved) {
     const bodySchema = op.body.schema;
     const resolved = resolve(bodySchema);
     let title = op.soap ? 'SOAP body' : 'Request body';
-    // A SOAP body that holds one wrapper element is shown without the extra level.
     if (op.soap && resolved.type === 'object' && (resolved.properties || []).length === 1 && resolve(resolved.properties[0]).type === 'object') {
       const wrapper = resolved.properties[0];
       wrapperName = wrapper.name;
@@ -676,7 +654,6 @@ function buildOperationForm(op, saved) {
       const wrapped = values.body && typeof values.body === 'object' ? values.body[wrapper.name] : undefined;
       const r = resolve(wrapper);
       if (r.description) body.append(h('div', { class: 'op-desc' }, r.description));
-      // The wrapper's fields go straight into the top section.
       bodyCtrl = makeObject(r, wrapped, { ancestors: wrapper.ref ? new Set([wrapper.ref]) : new Set(), depth: 1 }, { inline: body, forceActive: true });
       els.opForm.append(details);
     } else {
@@ -736,12 +713,9 @@ function buildOperationForm(op, saved) {
   };
 }
 
-// ---------------------------------------------------------------------------
-// Expand / collapse
-
 function applyExpandState(root) {
   const open = els.expandAll.checked;
-  if (open) return; // sections are created open
+  if (open) return;
   root.querySelectorAll('details').forEach(d => { d.open = false; });
 }
 
@@ -749,9 +723,6 @@ els.expandAll.addEventListener('change', () => {
   const open = els.expandAll.checked;
   document.querySelectorAll('#form details, #response details').forEach(d => { d.open = open; });
 });
-
-// ---------------------------------------------------------------------------
-// Authorization and extra headers
 
 const AUTH_INPUTS = ['bearer-token', 'bearer-prefix', 'auth-user', 'auth-pass', 'apikey-name', 'apikey-in', 'apikey-value', 'saml-assertion', 'saml-placement', 'saml-scheme', 'saml-header', 'saml-encoding', 'saml-must'];
 
@@ -821,7 +792,6 @@ function getHeaders() {
   return [...els.headers.children].map(r => r.getHeader && r.getHeader()).filter(Boolean);
 }
 
-/** Headers used to download a protected specification. */
 function specHeaders() {
   const out = getHeaders();
   const auth = getAuth();
@@ -852,9 +822,6 @@ function applySecurityDefaults() {
   }
   updateAuthPanes();
 }
-
-// ---------------------------------------------------------------------------
-// Specification loading and the operation list
 
 function setSpecStatus(kind, content) {
   els.specStatus.className = 'spec-status' + (kind === 'error' ? ' error' : '');
@@ -993,9 +960,6 @@ els.baseUrl.addEventListener('input', () => {
   if (currentOp) baseUrlOverrides.set(serverKey(currentOp), els.baseUrl.value);
   schedulePreview();
 });
-
-// ---------------------------------------------------------------------------
-// Preview, send, cancel
 
 function requestMessage(type) {
   return {
@@ -1140,9 +1104,6 @@ $('raw-open').addEventListener('click', () => {
   vscode.postMessage({ type: 'openInEditor', text: lastResponseRaw, language });
 });
 
-// ---------------------------------------------------------------------------
-// Readable response view: every value with its label from the spec
-
 function valueSpan(value, s) {
   if (value === null) return h('span', { class: 'v-null' }, 'null');
   if (typeof value === 'number') return h('span', { class: 'v-num' }, String(value));
@@ -1155,7 +1116,6 @@ function valueSpan(value, s) {
 
 function readableValue(value, schema, top, name) {
   const s = schema ? resolve(schema) : { type: 'any' };
-  // Responses do not mark fields as required; list items are numbered instead of named.
   const named = Object.assign({}, s, { required: false }, name !== undefined ? { name: /^#\d+$/.test(name) ? name : s.name || name } : {});
   if (Array.isArray(value)) {
     const itemSchema = s.type === 'array' ? s.items : undefined;
@@ -1214,9 +1174,6 @@ function readableValue(value, schema, top, name) {
   return row;
 }
 
-// ---------------------------------------------------------------------------
-// Import, export, clear
-
 $('import').addEventListener('click', () => {
   els.importBox.classList.toggle('hidden');
   els.importError.classList.add('hidden');
@@ -1251,9 +1208,6 @@ function onImported(msg) {
   toast('The form was filled from the imported data');
   schedulePreview();
 }
-
-// ---------------------------------------------------------------------------
-// Messages from the extension host
 
 window.addEventListener('message', event => {
   const msg = event.data;

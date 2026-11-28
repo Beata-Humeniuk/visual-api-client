@@ -12,9 +12,7 @@ export type AuthType = 'none' | 'bearer' | 'basic' | 'apiKey' | 'saml' | 'wsseUs
 
 export interface SamlConfig {
   assertion: string;
-  /** Where the assertion goes: a WS-Security SOAP header, the Authorization header, or a custom header. */
   placement: 'wsse' | 'authorization' | 'header';
-  /** Authorization scheme for placement 'authorization', e.g. SAML or Bearer. */
   scheme?: string;
   headerName?: string;
   encoding?: 'base64' | 'base64url' | 'raw';
@@ -24,7 +22,6 @@ export interface SamlConfig {
 export interface AuthConfig {
   type: AuthType;
   token?: string;
-  /** Scheme written before the token; defaults to Bearer. */
   tokenPrefix?: string;
   username?: string;
   password?: string;
@@ -40,7 +37,6 @@ export interface FormValues {
   header?: Record<string, unknown>;
   cookie?: Record<string, unknown>;
   body?: unknown;
-  /** SOAP header elements, keyed by element name. */
   soapHeaders?: Record<string, unknown>;
 }
 
@@ -64,7 +60,6 @@ export interface BuiltRequest {
   url: string;
   headers: Array<[string, string]>;
   body?: Buffer | string;
-  /** Text shown in the request preview (binary parts are summarised). */
   bodyPreview?: string;
 }
 
@@ -96,7 +91,6 @@ export function encodeBase64(text: string, variant: 'base64' | 'base64url' = 'ba
   return variant === 'base64url' ? encoded.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') : encoded;
 }
 
-/** Removes the XML declaration and surrounding whitespace from a pasted assertion. */
 export function normaliseAssertion(assertion: string): string {
   return assertion.replace(/^﻿/, '').trim().replace(/^<\?xml[^>]*\?>\s*/i, '');
 }
@@ -142,7 +136,6 @@ export async function buildRequest(input: BuildInput, readFile: FileReader): Pro
     }
   }
 
-  // Authentication
   let samlHeader: XmlOutNode | undefined;
   switch (auth.type) {
     case 'bearer':
@@ -169,7 +162,7 @@ export async function buildRequest(input: BuildInput, readFile: FileReader): Pro
       if (!saml || !assertion) break;
       const encode = (text: string) => (saml.encoding === 'raw' ? text.replace(/\s*\n\s*/g, '') : encodeBase64(text, saml.encoding ?? 'base64'));
       if (saml.placement === 'wsse' && operation.soap) {
-        parseXml(assertion); // throws a readable error if the assertion is not well-formed
+        parseXml(assertion);
         samlHeader = { local: 'Security', ns: WSSE_NS, raw: assertion };
         if (saml.mustUnderstand !== false) {
           samlHeader.attrs = [{ local: 'mustUnderstand', ns: operation.soap.version === '1.2' ? SOAP12_ENV : SOAP11_ENV, value: operation.soap.version === '1.2' ? 'true' : '1' }];
@@ -222,7 +215,6 @@ export async function buildRequest(input: BuildInput, readFile: FileReader): Pro
     const bodyChildren: XmlOutNode[] = [];
     for (const field of resolveSchema(soap.input ?? { type: 'object' }, input.defs).properties ?? []) {
       const value = bodyValue[field.name ?? ''];
-      // Required body elements are always written, even when empty, so the server sees the operation.
       bodyChildren.push(...valueToXml(value === undefined ? (field.required ? {} : undefined) : value, field, input.defs));
     }
     const envelope: XmlOutNode = {
@@ -275,7 +267,6 @@ export async function buildRequest(input: BuildInput, readFile: FileReader): Pro
     if (bodyPreview === undefined && typeof body === 'string') bodyPreview = body;
   }
 
-  // User-defined headers come last so they can override anything generated above.
   const finalHeaders: Array<[string, string]> = [];
   if (contentType && !hasHeader(input.headers, 'Content-Type')) finalHeaders.push(['Content-Type', contentType]);
   if (!hasHeader(input.headers, 'Accept') && !hasHeader(headers, 'Accept')) {
@@ -294,7 +285,6 @@ function acceptFor(operation: Operation): string | undefined {
   return types.length ? types.join(', ') : undefined;
 }
 
-/** Flattens nested values into form fields: `a[b]=1`, repeated keys for arrays. */
 export function flattenForm(value: unknown, prefix = ''): Array<[string, string]> {
   if (value === undefined) return [];
   if (Array.isArray(value)) {
@@ -337,7 +327,6 @@ async function buildMultipart(value: unknown, readFile: FileReader): Promise<{ b
   return { body: Buffer.concat(chunks), preview: preview.join(''), boundary };
 }
 
-/** A curl command equivalent to the request, for copying into a terminal. */
 export function toCurl(request: BuiltRequest): string {
   const q = (s: string) => "'" + s.replace(/'/g, "'\\''") + "'";
   const parts = ['curl', '-X', request.method, q(request.url)];

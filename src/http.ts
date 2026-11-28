@@ -9,7 +9,6 @@ export interface HttpRequest {
   body?: Buffer | string;
   timeoutMs?: number;
   followRedirects?: boolean;
-  /** Accept certificates that do not chain to a trusted root (self-signed test servers). */
   allowInsecureTls?: boolean;
   signal?: AbortSignal;
 }
@@ -19,7 +18,6 @@ export interface HttpResponse {
   statusText: string;
   headers: Array<[string, string]>;
   body: Buffer;
-  /** URL of the final response, after any redirects. */
   url: string;
   timeMs: number;
 }
@@ -52,7 +50,6 @@ export async function sendHttp(request: HttpRequest): Promise<HttpResponse> {
       url: next.toString(),
       method: keepBody ? current.method : current.method === 'HEAD' ? 'HEAD' : 'GET',
       body: keepBody ? current.body : undefined,
-      // Credentials are not forwarded to another origin.
       headers: current.headers.filter(([key]) => {
         const lower = key.toLowerCase();
         if (!keepBody && (lower === 'content-type' || lower === 'content-length')) return false;
@@ -116,7 +113,6 @@ function sendOnce(request: HttpRequest): Promise<Omit<HttpResponse, 'timeMs'>> {
         try {
           payload = decompress(payload, headerValue(responseHeaders, 'content-encoding'));
         } catch {
-          // Leave the body as received; the raw view still shows it.
         }
         resolve({
           status: res.statusCode ?? 0,
@@ -150,7 +146,6 @@ function decompress(body: Buffer, encoding: string | undefined): Buffer {
   }
 }
 
-/** Decodes a response body using the charset from its Content-Type, falling back to UTF-8. */
 export function decodeBody(body: Buffer, contentType: string | undefined): string {
   const charset = /charset=["']?([^;"'\s]+)/i.exec(contentType ?? '')?.[1]?.toLowerCase();
   try {

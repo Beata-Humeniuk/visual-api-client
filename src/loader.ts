@@ -3,19 +3,16 @@ import { fileURLToPath, pathToFileURL } from 'url';
 import { decodeBody, headerValue, sendHttp } from './http';
 
 export interface LoadedDocument {
-  /** Absolute URL of the document (http, https or file). */
   url: string;
   text: string;
 }
 
 export interface LoaderOptions {
-  /** Headers sent when fetching over HTTP, for specs behind authentication. */
   headers?: Array<[string, string]>;
   allowInsecureTls?: boolean;
   timeoutMs?: number;
 }
 
-/** Turns what the user typed — a URL or a file path — into an absolute URL. */
 export function toAbsoluteUrl(location: string, base?: string): string {
   const trimmed = location.trim();
   if (/^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed) || /^file:/i.test(trimmed)) {
@@ -27,7 +24,6 @@ export function toAbsoluteUrl(location: string, base?: string): string {
   return pathToFileURL(trimmed).toString();
 }
 
-/** Fetches documents once per URL, so shared imports are read a single time. */
 export class DocumentLoader {
   private readonly cache = new Map<string, Promise<LoadedDocument>>();
 
@@ -43,7 +39,6 @@ export class DocumentLoader {
     return pending;
   }
 
-  /** Registers text the user supplied directly (pasted or read from an editor). */
   seed(url: string, text: string): void {
     this.cache.set(url, Promise.resolve({ url, text }));
   }

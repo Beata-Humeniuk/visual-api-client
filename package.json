@@ -2,7 +2,7 @@
   "name": "visual-api-client",
   "displayName": "Visual API Client",
   "description": "Call REST and SOAP APIs through forms generated from OpenAPI and WSDL — no hand-written JSON or XML.",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "publisher": "beatahumeniuk",
   "license": "MIT",
   "author": {
@@ -22,7 +22,10 @@
   "capabilities": {
     "untrustedWorkspaces": {
       "supported": "limited",
-      "description": "Sending requests and loading specifications from the network works in every workspace; nothing in the workspace is executed."
+      "description": "In Restricted Mode, TLS certificate verification cannot be turned off by workspace settings.",
+      "restrictedConfigurations": [
+        "visualApiClient.allowInsecureTls"
+      ]
     }
   },
   "icon": "media/icon.png",

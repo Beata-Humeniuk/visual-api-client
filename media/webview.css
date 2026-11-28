@@ -96,7 +96,6 @@ button.send {
 .icon-btn.trash:hover { opacity: 1; color: var(--vscode-errorForeground, #f85149); border-color: currentColor; }
 .icon-btn svg { width: 14px; height: 14px; }
 
-/* Top bar */
 .topbar {
   position: sticky;
   top: 0;
@@ -136,7 +135,6 @@ button.send {
 }
 .empty.small { margin: 24px auto; }
 
-/* Layout */
 .workspace { display: flex; align-items: stretch; min-height: calc(100vh - 60px); }
 .ops {
   width: 270px;
@@ -209,7 +207,6 @@ button.send {
 .method.DELETE { background: var(--delete); }
 .method.SOAP { background: linear-gradient(90deg, #00c2e0, #c64bff); }
 
-/* Operation view */
 .op-head { margin-bottom: 10px; }
 .op-title { display: flex; gap: 10px; align-items: center; font-size: 15px; font-weight: 600; word-break: break-all; }
 .op-title .method { font-size: 11px; padding: 2px 8px; }
@@ -248,7 +245,6 @@ button.send {
 .switch input:checked + .track::before { transform: translateX(16px); background: var(--vscode-button-foreground); opacity: 1; }
 .switch input:focus-visible + .track { outline: 2px solid var(--vscode-focusBorder, #007fd4); outline-offset: 1px; }
 
-/* Sections */
 .section {
   border: 1px solid var(--border);
   border-radius: 8px;
@@ -288,7 +284,6 @@ button.send {
 .note { font-size: 11px; color: var(--muted); margin: 8px 0 0 0; }
 .ctype { display: flex; align-items: center; gap: 8px; margin: 2px 0 8px 0; font-size: 12px; }
 
-/* Fields */
 .field {
   display: grid;
   grid-template-columns: minmax(150px, 38%) 1fr;
@@ -331,7 +326,6 @@ button.send {
 .kv-row input[type="text"] { flex: 1; }
 .kv-row input.kv-name { flex: 0 1 38%; }
 
-/* Preview & response */
 pre.code {
   margin: 6px 0 0 0;
   padding: 10px 12px;

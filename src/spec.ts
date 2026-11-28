@@ -4,11 +4,6 @@ import { looksLikeOpenApi, openApiToModel, parseStructuredText } from './openapi
 import { looksLikeWsdl, wsdlToModel } from './wsdl';
 import { parseXml } from './xml';
 
-/**
- * Loads an OpenAPI (JSON or YAML, 2.0 or 3.x) or WSDL 1.1 document and turns it
- * into the shared model. `text` is used when the user pasted the document or
- * opened it from an editor; references are then resolved relative to `location`.
- */
 export async function loadSpec(location: string, text?: string, options: LoaderOptions = {}): Promise<ApiModel> {
   const loader = new DocumentLoader(options);
   const url = toAbsoluteUrl(location || 'file:///untitled');

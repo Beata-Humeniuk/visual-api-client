@@ -40,7 +40,7 @@ test('follows redirects without leaking credentials across origins, and decompre
 
 test('rejects non-http URLs and can be cancelled', async () => {
   await assert.rejects(sendHttp({ method: 'GET', url: 'file:///etc/passwd', headers: [] }), /Only http and https/);
-  const slow = await serve(() => { /* never answers */ });
+  const slow = await serve(() => undefined);
   try {
     const controller = new AbortController();
     const pending = sendHttp({ method: 'GET', url: slow.url, headers: [], signal: controller.signal });

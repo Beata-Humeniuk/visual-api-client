@@ -95,7 +95,6 @@ class SchemaSet {
     }
   }
 
-  /** A global element as a field: name, namespace and content. */
   globalElement(ns: string, local: string): FieldSchema {
     const found = this.elements.get(qkey(ns, local));
     if (!found) {
@@ -105,7 +104,6 @@ class SchemaSet {
     return this.element(found.el, found.schema, true);
   }
 
-  /** A type reference (from a part's type= or an element's type=). */
   typeRef(context: XmlElement, qname: string): FieldSchema {
     const { ns, local } = resolveQName(context, qname);
     if (ns === XSD_NS) return builtin(local);
@@ -191,7 +189,6 @@ class SchemaSet {
     return out;
   }
 
-  /** Reads particles and attributes of a complexType (or an extension / restriction) into `out`. */
   private content(el: XmlElement, schema: SchemaInfo, out: FieldSchema, depth: number, optional = false): void {
     for (const child of el.children) {
       if (child.ns !== XSD_NS) continue;
@@ -230,7 +227,6 @@ class SchemaSet {
           const base = attr(derivation, 'base');
           let valueSchema: FieldSchema = base ? this.typeRef(derivation, base) : { type: 'string' };
           if (valueSchema.ref) {
-            // Simple content derived from another complex type: inherit its attributes and value.
             const inherited = this.defs[valueSchema.ref];
             for (const prop of inherited?.properties ?? []) {
               if (prop.xml?.text) valueSchema = prop;
@@ -468,7 +464,7 @@ export async function wsdlToModel(root: XmlElement, url: string, loader: Documen
       title ||= attr(service, 'name') ?? '';
       for (const port of childrenNamed(service, 'port', WSDL_NS)) {
         const address = firstChild(port, 'address', SOAP11_BINDING_NS) ?? firstChild(port, 'address', SOAP12_BINDING_NS);
-        if (!address) continue; // HTTP or other non-SOAP bindings
+        if (!address) continue;
         const version: '1.1' | '1.2' = address.ns === SOAP12_BINDING_NS ? '1.2' : '1.1';
         const bindingNs = version === '1.2' ? SOAP12_BINDING_NS : SOAP11_BINDING_NS;
         const location = attr(address, 'location') ?? '';
